@@ -74,6 +74,11 @@ VBA-SCRAG/
 - BM25-based sparse document retrieval
 - Independent dense and sparse retrieval pipelines
 - Configurable retrieval parameters
+- Unified multi-method benchmarking engine
+- Automatic experiment checkpointing
+- Resume support for interrupted experiments
+- Dataset and implementation integrity checks
+- Automated comparative CSV and JSON reports
 
 ## Installation
 
@@ -169,6 +174,22 @@ python src/bm25_retrieval.py
 ```bash
 python baselines/bm25_rag.py
 ```
+### Unified Comparative Benchmark
+
+Run all implemented baseline methods:
+
+```bash
+python evaluation/unified_benchmark.py --method all --split pilot
+```
+
+Run an individual baseline:
+
+```bash
+python evaluation/unified_benchmark.py --method bm25 --split pilot
+```
+
+Resume an interrupted benchmark by repeating
+the original execution command.
 
 ## Development Progress
 
@@ -185,6 +206,8 @@ python baselines/bm25_rag.py
 - [x] Performance visualization
 - [x] Expanded benchmark preparation
 - [x] Sparse retrieval
+- [x] Unified comparative benchmarking
+- [x] Experiment checkpointing and recovery
 - [ ] Hybrid retrieval
 - [ ] Evidence reranking
 - [ ] Answer verification

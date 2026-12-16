@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "baselines"))
 from vanilla_rag import VanillaRAG
 from bm25_rag import BM25RAG
 from hybrid_rag import HybridRAG
+from reranked_rag import RerankedRAG
 
 from preprocessing import (
     load_questions,
@@ -58,7 +59,8 @@ DATASETS = {
 METHODS = {
     "vanilla": VanillaRAG,
     "bm25": BM25RAG,
-    "hybrid": HybridRAG
+    "hybrid": HybridRAG,
+    "reranked": RerankedRAG
 }
 
 

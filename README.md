@@ -1,10 +1,10 @@
 # VBA — Self-Correcting RAG Assistant
 
-A modular Retrieval-Augmented Generation (RAG) framework focused on evidence retrieval, answer generation, verification, and iterative correction.
+A modular Retrieval-Augmented Generation (RAG) framework focused on evidence retrieval, relevance ranking, answer generation, verification, and iterative correction.
 
 ## Overview
 
-This project implements an evidence-grounded question-answering system using semantic retrieval, keyword-based retrieval, hybrid ranking, and transformer-based language models.
+This project implements an evidence-grounded question-answering system using semantic retrieval, keyword-based retrieval, hybrid ranking, cross-encoder evidence reranking, and transformer-based language models.
 
 The framework follows a modular development approach, enabling independent component testing, comparative benchmarking, failure analysis, and incremental integration of answer verification and correction mechanisms.
 
@@ -23,19 +23,23 @@ flowchart TD
     E --> G[Reciprocal Rank Fusion]
     F --> G
 
-    E --> H[Top-K Evidence Selection]
-    F --> H
-    G --> H
+    E --> J[Top-K Evidence Selection]
+    F --> J
+    G --> J
 
-    H --> I[FLAN-T5 Answer Generation]
-    I --> J[Generated Answer]
+    G --> H[Candidate Evidence Selection]
+    H --> I[Cross-Encoder Reranking]
+    I --> J
 
-    J --> K[Unified Evaluation Engine]
+    J --> K[FLAN-T5 Answer Generation]
+    K --> L[Generated Answer]
 
-    K --> L[Performance Metrics]
-    K --> M[Failure Analysis]
-    K --> N[Comparative Benchmarking]
-    K --> O[Experiment Checkpointing]
+    L --> M[Unified Evaluation Engine]
+
+    M --> N[Performance Metrics]
+    M --> O[Failure Analysis]
+    M --> P[Comparative Benchmarking]
+    M --> Q[Experiment Checkpointing]
 ```
 
 ## Retrieval Strategies
@@ -45,6 +49,7 @@ flowchart TD
 | Dense Retrieval | Semantic similarity-based retrieval using sentence embeddings |
 | BM25 Retrieval | Keyword-based document ranking using term relevance |
 | Hybrid Retrieval | Combination of dense and sparse rankings using Reciprocal Rank Fusion |
+| Cross-Encoder Reranking | Joint question-document relevance scoring for candidate evidence ranking |
 
 Each retrieval strategy is implemented as an independent module and integrated with a common answer generation and evaluation pipeline.
 
@@ -60,6 +65,7 @@ Each retrieval strategy is implemented as an independent module and integrated w
 | Dense Retrieval | Sentence Transformers |
 | Sparse Retrieval | Rank-BM25 |
 | Hybrid Ranking | Reciprocal Rank Fusion |
+| Evidence Reranking | MS MARCO MiniLM Cross-Encoder |
 | Benchmark Dataset | HotpotQA |
 | Data Processing | NumPy, Pandas |
 | Visualization | Matplotlib |
@@ -78,12 +84,14 @@ VBA-SCRAG/
 │   ├── retrieval.py
 │   ├── bm25_retrieval.py
 │   ├── hybrid_retrieval.py
+│   ├── reranker.py
 │   └── generator.py
 │
 ├── baselines/
 │   ├── vanilla_rag.py
 │   ├── bm25_rag.py
-│   └── hybrid_rag.py
+│   ├── hybrid_rag.py
+│   └── reranked_rag.py
 │
 ├── evaluation/
 │   ├── metrics.py
@@ -111,7 +119,7 @@ VBA-SCRAG/
 - Independent development and evaluation splits
 - Dataset integrity checks
 
-### Retrieval
+### Retrieval and Evidence Ranking
 
 - Cosine similarity-based dense retrieval
 - BM25-based sparse retrieval
@@ -120,6 +128,10 @@ VBA-SCRAG/
 - Configurable retrieval depth
 - Top-K evidence selection
 - Independent retrieval pipelines
+- Cross-encoder question-document relevance scoring
+- Candidate document reranking
+- Configurable candidate and final retrieval depth
+- Original and reranked position tracking
 
 ### Answer Generation
 
@@ -167,7 +179,7 @@ py -3.11 -m venv venv
 
 Activate the environment using Windows CMD:
 
-```bash
+```cmd
 venv\Scripts\activate
 ```
 
@@ -230,6 +242,12 @@ Test hybrid retrieval:
 python src/hybrid_retrieval.py
 ```
 
+Test cross-encoder evidence reranking:
+
+```bash
+python src/reranker.py
+```
+
 Test answer generation:
 
 ```bash
@@ -256,6 +274,12 @@ Execute Hybrid RAG:
 python baselines/hybrid_rag.py
 ```
 
+Execute Cross-Encoder Reranked RAG:
+
+```bash
+python baselines/reranked_rag.py
+```
+
 ## Unified Comparative Benchmarking
 
 The unified benchmark engine provides a common evaluation interface for the implemented RAG pipelines.
@@ -268,16 +292,28 @@ python evaluation/unified_benchmark.py --method all --split pilot
 
 ### Run Individual Baselines
 
+Vanilla RAG:
+
 ```bash
 python evaluation/unified_benchmark.py --method vanilla --split pilot
 ```
+
+BM25 RAG:
 
 ```bash
 python evaluation/unified_benchmark.py --method bm25 --split pilot
 ```
 
+Hybrid RAG:
+
 ```bash
 python evaluation/unified_benchmark.py --method hybrid --split pilot
+```
+
+Reranked RAG:
+
+```bash
+python evaluation/unified_benchmark.py --method reranked --split pilot
 ```
 
 ### Perform a Smoke Test
@@ -302,7 +338,7 @@ Repeat the original execution command to resume from the saved checkpoint, provi
 python evaluation/unified_benchmark.py --method all --split pilot --restart
 ```
 
-The restart option replaces the existing checkpoint and output files for the selected experiment.
+The restart option replaces the existing checkpoint and output files for the selected experiment. Existing experimental outputs should be backed up before restarting.
 
 ## Evaluation Metrics
 
@@ -310,12 +346,14 @@ The restart option replaces the existing checkpoint and output files for the sel
 |---|---|
 | Exact Match | Normalized exact answer agreement |
 | Answer F1 | Token-level overlap with the reference answer |
-| Grounding Similarity | Semantic similarity between the answer and retrieved documents |
-| Retrieval Recall | Proportion of reference supporting documents retrieved |
-| Evidence Completeness | Availability of all reference supporting document titles |
-| Inference Latency | Time required for retrieval and answer generation |
+| Grounding Similarity | Maximum semantic similarity between the answer and retrieved documents |
+| Retrieval Recall | Proportion of reference supporting document titles retrieved |
+| Evidence Completeness | Retrieval of all reference supporting document titles |
+| Inference Latency | Time required for retrieval, optional reranking, and answer generation |
 
 All baseline methods use a common evaluation interface to support consistent comparison.
+
+Grounding similarity measures semantic alignment and should not be interpreted as direct proof of factual correctness.
 
 ## Failure Analysis and Visualization
 
@@ -373,7 +411,10 @@ Generated datasets, model weights, virtual environments, and experimental output
 | Experiment Checkpointing | Implemented |
 | Hybrid Retrieval | Completed |
 | Hybrid RAG Integration | Completed |
-| Evidence Reranking | Planned |
+| Cross-Encoder Evidence Reranking | Completed |
+| Reranked RAG Integration | Completed |
+| Multi-Hop Question Processing | Planned |
+| Evidence Selection and Optimization | Planned |
 | Answer Verification | Planned |
 | Iterative Correction | Planned |
 | End-to-End Integration | Planned |
@@ -382,17 +423,15 @@ Generated datasets, model weights, virtual environments, and experimental output
 
 **Active Development**
 
-The current implementation provides three functional
-RAG pipelines: dense semantic RAG, BM25-based RAG,
-and hybrid RAG using Reciprocal Rank Fusion.
+The current implementation supports four independent RAG pipelines:
 
-All three pipelines have been validated through pilot
-benchmarking using a unified evaluation framework.
+- Dense Semantic RAG
+- BM25 RAG
+- Hybrid RAG using Reciprocal Rank Fusion
+- Cross-Encoder Reranked RAG
 
-The framework supports automated performance evaluation,
-experiment checkpointing, comparative reporting,
-and diagnostic analysis.
+All four pipelines have been individually validated through pilot benchmarking using a unified evaluation framework.
 
-The next development phase focuses on cross-encoder
-evidence reranking, followed by answer verification
-and iterative correction mechanisms.
+The framework supports modular retrieval, relevance ranking, answer generation, automated performance evaluation, experiment checkpointing, comparative reporting, and diagnostic analysis.
+
+The next development phase focuses on multi-hop question processing, evidence selection, answer verification, and iterative correction mechanisms.

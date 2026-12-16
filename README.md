@@ -71,6 +71,9 @@ VBA-SCRAG/
 - Inference latency measurement
 - Automated failure analysis
 - Performance visualization
+- BM25-based sparse document retrieval
+- Independent dense and sparse retrieval pipelines
+- Configurable retrieval parameters
 
 ## Installation
 
@@ -155,6 +158,17 @@ python evaluation/failure_analysis.py
 ```bash
 python evaluation/visualization.py
 ```
+### Test BM25 Retrieval
+
+```bash
+python src/bm25_retrieval.py
+```
+
+### Execute BM25 RAG Baseline
+
+```bash
+python baselines/bm25_rag.py
+```
 
 ## Development Progress
 
@@ -169,8 +183,8 @@ python evaluation/visualization.py
 - [x] Automated benchmarking
 - [x] Failure analysis
 - [x] Performance visualization
-- [ ] Expanded benchmark preparation
-- [ ] Sparse retrieval
+- [x] Expanded benchmark preparation
+- [x] Sparse retrieval
 - [ ] Hybrid retrieval
 - [ ] Evidence reranking
 - [ ] Answer verification

@@ -1,0 +1,47 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Credentials
+.env
+.env.*
+*.key
+*.pem
+
+# Datasets
+data/
+
+# Model weights
+models/
+.cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Experimental outputs
+results/
+experiments/
+
+# Confidential files
+research/
+paper/
+manuscripts/
+private/
+confidential/
+*.pdf
+*.docx
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
